@@ -1,0 +1,15 @@
+Options -Indexes
+DirectoryIndex index.php index.html
+
+<FilesMatch "^(config\.php|schema\.sql|catalog-data\.js|README\.txt)$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(includes|database)/ - [F,L]
+  RewriteRule ^index\.html$ index.php [R=301,L]
+  RewriteRule ^products\.html$ products.php [R=301,L]
+  RewriteRule ^product\.html$ product.php [R=301,L]
+  RewriteRule ^uploads/.*\.(php|phtml|phar)$ - [F,L,NC]
+</IfModule>
