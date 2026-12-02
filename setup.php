@@ -2,19 +2,7 @@
 declare(strict_types=1);
 session_start();
 $configPath = __DIR__ . '/config.php';
-$configured = is_file($configPath);
-if ($configured) {
-    require_once $configPath;
-    try {
-        $existingPdo = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-        if ((int)$existingPdo->query('SELECT COUNT(*) FROM admins')->fetchColumn() > 0) {
-            header('Location: admin/login.php');
-            exit;
-        }
-    } catch (Throwable $exception) {
-        // Let the form report connection or missing-schema errors with editable credentials.
-    }
-}
+if (is_file($configPath)) { header('Location: admin/login.php'); exit; }
 $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $host = trim($_POST['db_host'] ?? '');
@@ -70,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             @chmod($configPath, 0600);
             header('Location: admin/login.php?installed=1'); exit;
         } catch (Throwable $exception) {
-            if (!$configured && is_file($configPath)) @unlink($configPath);
+            if (is_file($configPath)) @unlink($configPath);
             $error = 'Setup failed: ' . $exception->getMessage();
         }
     }
@@ -78,4 +66,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?><!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kriyash Jewels setup</title>
 <style>body{font:16px Arial,sans-serif;background:#0b1421;color:#f4eee2;margin:0;padding:32px}.box{max-width:620px;margin:auto;background:#142234;padding:28px;border:1px solid #aa8955}label{display:block;margin:14px 0}input{box-sizing:border-box;width:100%;padding:11px;margin-top:6px}button{padding:12px 18px;background:#c8a86a;border:0;cursor:pointer}.error{color:#ffb4a9}</style>
 <main class="box"><h1>Set up Kriyash Jewels</h1><p>Enter the MySQL database details from your hosting control panel and create the first admin login. This installs the tables and imports the current product catalogue.</p><?php if($error): ?><p class="error"><?=htmlspecialchars($error, ENT_QUOTES, 'UTF-8')?></p><?php endif; ?>
-<form method="post"><h2>MySQL database</h2><label>Database host<input name="db_host" required value="<?=htmlspecialchars($_POST['db_host'] ?? ($configured ? DB_HOST : 'localhost'), ENT_QUOTES, 'UTF-8')?>"></label><label>Database name<input name="db_name" required value="<?=htmlspecialchars($_POST['db_name'] ?? ($configured ? DB_NAME : ''), ENT_QUOTES, 'UTF-8')?>"></label><label>Database username<input name="db_user" required value="<?=htmlspecialchars($_POST['db_user'] ?? ($configured ? DB_USER : ''), ENT_QUOTES, 'UTF-8')?>"></label><label>Database password<input name="db_pass" type="password"></label><h2>First admin login</h2><label>Admin username<input name="admin_user" required minlength="3" value="<?=htmlspecialchars($_POST['admin_user'] ?? '', ENT_QUOTES, 'UTF-8')?>"></label><label>Admin password (12+ characters)<input name="admin_pass" type="password" required minlength="12"></label><button type="submit">Install site</button></form></main></html>
+<form method="post"><h2>MySQL database</h2><label>Database host<input name="db_host" required value="<?=htmlspecialchars($_POST['db_host'] ?? 'localhost', ENT_QUOTES, 'UTF-8')?>"></label><label>Database name<input name="db_name" required value="<?=htmlspecialchars($_POST['db_name'] ?? '', ENT_QUOTES, 'UTF-8')?>"></label><label>Database username<input name="db_user" required value="<?=htmlspecialchars($_POST['db_user'] ?? '', ENT_QUOTES, 'UTF-8')?>"></label><label>Database password<input name="db_pass" type="password"></label><h2>First admin login</h2><label>Admin username<input name="admin_user" required minlength="3" value="<?=htmlspecialchars($_POST['admin_user'] ?? '', ENT_QUOTES, 'UTF-8')?>"></label><label>Admin password (12+ characters)<input name="admin_pass" type="password" required minlength="12"></label><button type="submit">Install site</button></form></main></html>

@@ -6,7 +6,16 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     if (!hash_equals(csrf_token(), $_POST['csrf'] ?? '')) $error='Session expired. Refresh and try again.';
     else {
         $stmt=db()->prepare('SELECT id, username, password_hash FROM admins WHERE username=?'); $stmt->execute([trim($_POST['username'] ?? '')]); $admin=$stmt->fetch();
-        if ($admin && password_verify((string)($_POST['password'] ?? ''),$admin['password_hash'])) { session_regenerate_id(true); $_SESSION['admin_id']=$admin['id']; $_SESSION['admin_name']=$admin['username']; header('Location: index.php'); exit; }
+        $password=(string)($_POST['password'] ?? '');
+        $valid=$admin && password_verify($password,(string)$admin['password_hash']);
+        // Older installs stored the password directly. Accept that value once,
+        // then replace it with a password_hash before creating the session.
+        if ($admin && !$valid && hash_equals((string)$admin['password_hash'],$password)) {
+            $valid=true;
+            $upgrade=db()->prepare('UPDATE admins SET password_hash=? WHERE id=? AND password_hash=?');
+            $upgrade->execute([password_hash($password,PASSWORD_DEFAULT),$admin['id'],$admin['password_hash']]);
+        }
+        if ($valid) { session_regenerate_id(true); $_SESSION['admin_id']=$admin['id']; $_SESSION['admin_name']=$admin['username']; header('Location: index.php'); exit; }
         $error='The username or password is incorrect.';
     }
 }
